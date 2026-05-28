@@ -1,0 +1,9 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "cd apps/web && npm install && npm run build",
+  "outputDirectory": "apps/web/.next",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "https://chess-clock-api.vercel.app",
+    "NEXT_PUBLIC_WS_URL": "wss://chess-clock-api.vercel.app"
+  }
+}

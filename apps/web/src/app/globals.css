@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #0f0f1a;
+  --bg-surface: #1a1a2e;
+  --bg-surface-elevated: #252540;
+  --clock-white-bg: #f5f5f0;
+  --clock-white-text: #1a1a1a;
+  --clock-black-bg: #1a1a1a;
+  --clock-black-text: #e0e0e0;
+  --accent-primary: #e94560;
+  --accent-secondary: #0f3460;
+  --accent-gold: #f5a623;
+  --text-primary: #e8e8e8;
+  --text-secondary: #8888aa;
+  --success: #4caf50;
+  --warning: #ff9800;
+  --error: #f44336;
+  --info: #2196f3;
+  --timer-running: #4caf50;
+  --timer-warning: #ff9800;
+  --timer-critical: #f44336;
+  --timer-paused: #8888aa;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: var(--font-body);
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+@keyframes pulse-warning {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes pulse-critical {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(0.98); }
+}
+
+.pulse-warning {
+  animation: pulse-warning 1s ease-in-out infinite;
+}
+
+.pulse-critical {
+  animation: pulse-critical 0.5s ease-in-out infinite;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "chess-clock",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "bun --filter web dev",
+    "dev:api": "cd apps/api && bun run dev",
+    "build": "bun --filter web build",
+    "lint": "bun --filter web lint",
+    "type-check": "bun --filter web type-check"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "buildCommand": "cd apps/api && pip install -r requirements.txt",
+  "devCommand": "cd apps/api && uvicorn main:app --reload --port 8000",
+  "routes": [
+    { "src": "/(.*)", "dest": "main.py" }
+  ],
+  "env": {
+    "MONGODB_URL": "mongodb://10.60.184.61:27017",
+    "MONGODB_DB": "chess_clock",
+    "CORS_ORIGIN": "https://chess-clock.vercel.app"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "pages": {
+    "/_not-found/page": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/chunks/app/_not-found/page-e652958220213b29.js"
+    ],
+    "/layout": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/css/d85de278508ec5f5.css",
+      "static/chunks/506-5af11bca2ea1a88e.js",
+      "static/chunks/app/layout-0556a43982e4cacb.js"
+    ],
+    "/clock/local/page": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/chunks/494-9b642b20cd62ec05.js",
+      "static/chunks/app/clock/local/page-a247883f725c6557.js"
+    ],
+    "/clock/[roomId]/page": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/chunks/494-9b642b20cd62ec05.js",
+      "static/chunks/app/clock/[roomId]/page-677e2bcd8fee5340.js"
+    ],
+    "/page": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/chunks/app/page-e8a6417ef132eb86.js"
+    ],
+    "/tournament/page": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/chunks/533-2dae3d66bbd7c6dc.js",
+      "static/chunks/app/tournament/page-875e9c38ee7980c2.js"
+    ],
+    "/tournament/[tournamentId]/page": [
+      "static/chunks/webpack-9672b95913e7cdd5.js",
+      "static/chunks/04332844-cc20bd066aa27798.js",
+      "static/chunks/137-3c2d6a0dab104891.js",
+      "static/chunks/main-app-695642672a2df7cc.js",
+      "static/chunks/533-2dae3d66bbd7c6dc.js",
+      "static/chunks/app/tournament/[tournamentId]/page-f12d55a2d51ff2ee.js"
+    ]
+  }
+}

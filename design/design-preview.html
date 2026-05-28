@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Clock — Design Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #0f0f1a;
+      --bg-surface: #1a1a2e;
+      --bg-surface-elevated: #252540;
+      --clock-white-bg: #f5f5f0;
+      --clock-white-text: #1a1a1a;
+      --clock-black-bg: #1a1a1a;
+      --clock-black-text: #e0e0e0;
+      --accent-primary: #e94560;
+      --accent-secondary: #0f3460;
+      --accent-gold: #f5a623;
+      --text-primary: #e8e8e8;
+      --text-secondary: #8888aa;
+      --text-inverse: #1a1a1a;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --error: #f44336;
+      --info: #2196f3;
+      --timer-running: #4caf50;
+      --timer-warning: #ff9800;
+      --timer-critical: #f44336;
+      --timer-paused: #8888aa;
+      --border-subtle: rgba(255,255,255,0.08);
+      --border-active: rgba(233,69,96,0.5);
+      --shadow-glow: 0 0 20px rgba(233,69,96,0.4);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-full: 9999px;
+      --font-heading: 'Outfit', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --transition-base: 200ms ease;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    #sidebar {
+      width: 220px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 0;
+      flex-shrink: 0;
+    }
+
+    #sidebar h2 {
+      font-family: var(--font-heading);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0 16px 12px;
+    }
+
+    #sidebar nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: var(--transition-base);
+    }
+
+    .nav-item:hover {
+      color: var(--text-primary);
+      background: rgba(255,255,255,0.04);
+    }
+
+    .nav-item.active {
+      color: var(--text-primary);
+      border-left-color: var(--accent-primary);
+      background: rgba(233,69,96,0.08);
+    }
+
+    .nav-section {
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 16px 16px 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Main */
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #toolbar {
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-surface);
+    }
+
+    #toolbar span {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    #viewport-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .vp-btn {
+      padding: 6px 14px;
+      font-size: 12px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition-base);
+    }
+
+    .vp-btn.active {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+      background: rgba(233,69,96,0.1);
+    }
+
+    #screen-container {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+    }
+
+    #screen-wrapper {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      min-height: 600px;
+      overflow: hidden;
+    }
+
+    #screen-wrapper.mobile {
+      max-width: 375px;
+      margin: 0 auto;
+    }
+
+    /* Screens */
+    [data-screen] { display: none; }
+    [data-screen].active { display: block; }
+
+    /* Lobby Screen */
+    .lobby-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent-primary);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: var(--transition-base);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255,255,255,0.06);
+      color: var(--text-primary);
+    }
+
+    .lobby-content {
+      padding: 32px 24px;
+    }
+
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+
+    .tc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .tc-btn {
+      background: var(--bg-surface-elevated);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: var(--transition-base);
+    }
+
+    .tc-btn:hover {
+      border-color: rgba(233,69,96,0.4);
+      background: rgba(233,69,96,0.08);
+    }
+
+    .tc-btn.selected {
+      border-color: var(--accent-primary);
+      background: rgba(233,69,96,0.15);
+    }
+
+    .tc-name {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .tc-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .tc-btn.selected .tc-name {
+      color: var(--accent-primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent-primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: var(--font-heading);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-base);
+    }
+
+    .btn-primary:hover { background: #d63a52; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      padding: 10px 16px;
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--accent-secondary);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      cursor: pointer;
+      transition: var(--transition-base);
+    }
+
+    .btn-secondary:hover { background: rgba(15,52,96,0.3); }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .room-join-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input {
+      flex: 1;
+      padding: 10px 14px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .input::placeholder { color: var(--text-secondary); letter-spacing: 0.05em; }
+
+    .btn-primary.small {
+      padding: 10px 20px;
+      width: auto;
+    }
+
+    .room-list-title {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .room-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: var(--transition-base);
+    }
+
+    .room-card:hover {
+      border-color: rgba(233,69,96,0.3);
+      background: rgba(233,69,96,0.05);
+    }
+
+    .room-info { display: flex; flex-direction: column; gap: 2px; }
+    .room-name { font-size: 14px; font-weight: 500; }
+    .room-meta { font-size: 12px; color: var(--text-secondary); }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .badge-success { background: rgba(76,175,80,0.2); color: var(--success); }
+    .badge-warning { background: rgba(255,152,0,0.2); color: var(--warning); }
+
+    /* Game Screen */
+    .game-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-surface);
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      transition: var(--transition-base);
+    }
+
+    .back-btn:hover { color: var(--text-primary); }
+
+    .game-title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .clock-zones {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 65px);
+    }
+
+    .player-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-base);
+      position: relative;
+      min-height: 200px;
+    }
+
+    .player-zone.top {
+      background: var(--clock-black-bg);
+      color: var(--clock-black-text);
+      border-bottom: 3px solid var(--border-subtle);
+    }
+
+    .player-zone.bottom {
+      background: var(--clock-white-bg);
+      color: var(--clock-white-text);
+    }
+
+    .player-zone.active.top {
+      box-shadow: inset 0 0 0 4px var(--accent-primary), var(--shadow-glow);
+    }
+
+    .player-zone.active.bottom {
+      box-shadow: inset 0 0 0 4px var(--accent-primary), var(--shadow-glow);
+    }
+
+    .player-zone.warning {
+      animation: pulse-warning 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse-warning {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .zone-player-name {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      opacity: 0.8;
+    }
+
+    .zone-timer {
+      font-family: var(--font-mono);
+      font-size: 72px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .zone-timer.warning { color: var(--timer-warning); }
+    .zone-timer.critical { color: var(--timer-critical); animation: pulse-warning 0.5s infinite; }
+
+    .zone-moves {
+      font-size: 14px;
+      margin-top: 10px;
+      opacity: 0.6;
+    }
+
+    .active-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--timer-running);
+      position: absolute;
+      top: 16px;
+      right: 16px;
+    }
+
+    .active-dot.paused { background: var(--timer-paused); }
+
+    .clock-controls {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: calc(50% - 60px);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .ctrl-btn {
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition-base);
+    }
+
+    .ctrl-btn.pause {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ctrl-btn.pause:hover { background: rgba(255,255,255,0.1); }
+
+    .ctrl-btn.reset {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ctrl-btn.reset:hover { color: var(--text-primary); }
+
+    .move-badge {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: calc(50% - 10px);
+      background: var(--bg-surface-elevated);
+      padding: 6px 16px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border-subtle);
+      z-index: 5;
+    }
+
+    /* Result Overlay */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .result-card {
+      background: var(--bg-surface-elevated);
+      border-radius: var(--radius-lg);
+      padding: 40px 48px;
+      text-align: center;
+      max-width: 380px;
+      width: 90%;
+    }
+
+    .result-title {
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 16px;
+    }
+
+    .result-winner {
+      font-family: var(--font-heading);
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-winner.white { color: var(--clock-white-bg); -webkit-text-stroke: 1px #333; }
+    .result-winner.black { color: var(--text-primary); }
+    .result-winner.draw { color: var(--text-secondary); }
+
+    .result-reason {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .result-times {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+    }
+
+    .result-btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      margin-bottom: 10px;
+      transition: var(--transition-base);
+    }
+
+    .result-btn.primary {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    .result-btn.primary:hover { background: #d63a52; }
+
+    .result-btn.ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .result-btn.ghost:hover { color: var(--text-primary); }
+
+    /* Tournament Screen */
+    .tournament-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .tournament-name {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .tournament-meta {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .meta-badge {
+      padding: 3px 8px;
+      background: rgba(233,69,96,0.15);
+      color: var(--accent-primary);
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tournament-content {
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+    }
+
+    .info-card {
+      background: var(--bg-surface-elevated);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .info-title {
+      font-family: var(--font-heading);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .info-row .label { color: var(--text-secondary); }
+    .info-row .value { color: var(--text-primary); font-weight: 500; }
+
+    .standings-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .standings-table th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .standings-table td {
+      padding: 10px 12px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .standings-table tr:last-child td { border-bottom: none; }
+
+    .rank { color: var(--text-secondary); width: 24px; }
+    .player-name { font-weight: 500; }
+    .player-score { font-family: var(--font-mono); }
+    .player-form { color: var(--text-secondary); font-size: 12px; }
+
+    .round-section {
+      grid-column: 1 / -1;
+      background: var(--bg-surface-elevated);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .round-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-heading);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .pairing-row {
+      display: flex;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .pairing-row:last-child { border-bottom: none; }
+
+    .pairing-players {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .pairing-player {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .pairing-piece {
+      font-size: 18px;
+    }
+
+    .pairing-vs {
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .pairing-result {
+      width: 80px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .pairing-action { width: 70px; text-align: right; }
+
+    .play-btn {
+      padding: 7px 14px;
+      background: var(--accent-primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .play-btn:hover { background: #d63a52; }
+  </style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <h2>Screens</h2>
+  <nav>
+    <div class="nav-item active" data-screen="lobby">Lobby</div>
+    <div class="nav-item" data-screen="game">Game — Waiting</div>
+    <div class="nav-item" data-screen="game-running">Game — Running</div>
+    <div class="nav-item" data-screen="game-paused">Game — Paused</div>
+    <div class="nav-item" data-screen="game-warning">Game — Warning</div>
+    <div class="nav-item" data-screen="game-result">Game — Result</div>
+    <div class="nav-item" data-screen="tournament">Tournament</div>
+  </nav>
+</nav>
+
+<div id="main">
+  <div id="toolbar">
+    <span>Preview mode:</span>
+    <div id="viewport-toggle">
+      <button class="vp-btn active" data-vp="desktop">Desktop</button>
+      <button class="vp-btn" data-vp="mobile">Mobile (375px)</button>
+    </div>
+  </div>
+
+  <div id="screen-container">
+    <div id="screen-wrapper">
+
+      <!-- LOBBY SCREEN -->
+      <section data-screen="lobby" class="active">
+        <div class="lobby-header">
+          <div class="logo">
+            <div class="logo-icon">♟</div>
+            Chess Clock
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn">🔊</button>
+            <button class="icon-btn">🏆</button>
+          </div>
+        </div>
+        <div class="lobby-content">
+          <div class="section-title">Time Control</div>
+          <div class="tc-grid">
+            <div class="tc-btn" onclick="selectTC(this, '1+0')">
+              <div class="tc-name">1+0</div>
+              <div class="tc-label">Bullet</div>
+            </div>
+            <div class="tc-btn selected" onclick="selectTC(this, '3+0')">
+              <div class="tc-name">3+0</div>
+              <div class="tc-label">Blitz</div>
+            </div>
+            <div class="tc-btn" onclick="selectTC(this, '5+0')">
+              <div class="tc-name">5+0</div>
+              <div class="tc-label">Blitz</div>
+            </div>
+            <div class="tc-btn" onclick="selectTC(this, '5+3')">
+              <div class="tc-name">5+3</div>
+              <div class="tc-label">Blitz</div>
+            </div>
+            <div class="tc-btn" onclick="selectTC(this, '10+0')">
+              <div class="tc-name">10+0</div>
+              <div class="tc-label">Rapid</div>
+            </div>
+            <div class="tc-btn" onclick="selectTC(this, '15+10')">
+              <div class="tc-name">15+10</div>
+              <div class="tc-label">Rapid</div>
+            </div>
+            <div class="tc-btn" onclick="selectTC(this, '30+0')">
+              <div class="tc-name">30+0</div>
+              <div class="tc-label">Classical</div>
+            </div>
+            <div class="tc-btn" onclick="selectTC(this, 'custom')">
+              <div class="tc-name">Custom</div>
+              <div class="tc-label">+ more</div>
+            </div>
+          </div>
+          <button class="btn-primary">Start Local Game — 3+0 Blitz</button>
+
+          <div class="divider">or play online</div>
+
+          <div class="room-join-row">
+            <button class="btn-secondary">Create Room</button>
+            <input class="input" type="text" placeholder="Room code" maxlength="6">
+            <button class="btn-primary small">Join</button>
+          </div>
+
+          <div class="room-list-title">Public Rooms</div>
+          <div class="room-card" onclick="showScreen('game')">
+            <div class="room-info">
+              <div class="room-name">Minh's Game</div>
+              <div class="room-meta">5+3 · 1/2 players</div>
+            </div>
+            <span class="badge badge-warning">Waiting</span>
+          </div>
+          <div class="room-card">
+            <div class="room-info">
+              <div class="room-name">Blitz Arena</div>
+              <div class="room-meta">3+0 · 0/2 players</div>
+            </div>
+            <span class="badge badge-success">Open</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME — WAITING -->
+      <section data-screen="game">
+        <div class="game-header">
+          <button class="back-btn">← Back</button>
+          <div class="game-title">Chess Clock</div>
+          <button class="icon-btn">🔊</button>
+        </div>
+        <div class="clock-zones">
+          <div class="player-zone top">
+            <div class="zone-player-name">Black</div>
+            <div class="zone-timer">05:00</div>
+            <div class="zone-moves">Moves: 0</div>
+          </div>
+          <div class="move-badge">Tap to start</div>
+          <div class="clock-controls">
+            <button class="ctrl-btn pause">Start</button>
+            <button class="ctrl-btn reset">Reset</button>
+          </div>
+          <div class="player-zone bottom">
+            <div class="zone-player-name">White</div>
+            <div class="zone-timer">05:00</div>
+            <div class="zone-moves">Moves: 0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME — RUNNING -->
+      <section data-screen="game-running">
+        <div class="game-header">
+          <button class="back-btn">← Back</button>
+          <div class="game-title">Chess Clock</div>
+          <button class="icon-btn">🔊</button>
+        </div>
+        <div class="clock-zones">
+          <div class="player-zone top active">
+            <div class="active-dot"></div>
+            <div class="zone-player-name">Black</div>
+            <div class="zone-timer">03:47</div>
+            <div class="zone-moves">Moves: 8</div>
+          </div>
+          <div class="move-badge">Move 9</div>
+          <div class="clock-controls">
+            <button class="ctrl-btn pause">Pause</button>
+            <button class="ctrl-btn reset">Reset</button>
+          </div>
+          <div class="player-zone bottom">
+            <div class="zone-player-name">White</div>
+            <div class="zone-timer">04:22</div>
+            <div class="zone-moves">Moves: 8</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME — PAUSED -->
+      <section data-screen="game-paused">
+        <div class="game-header">
+          <button class="back-btn">← Back</button>
+          <div class="game-title">Chess Clock</div>
+          <button class="icon-btn">🔊</button>
+        </div>
+        <div class="clock-zones">
+          <div class="player-zone top active">
+            <div class="active-dot paused"></div>
+            <div class="zone-player-name">Black</div>
+            <div class="zone-timer">03:41</div>
+            <div class="zone-moves">Moves: 9</div>
+          </div>
+          <div class="move-badge">PAUSED</div>
+          <div class="clock-controls">
+            <button class="ctrl-btn pause">Resume</button>
+            <button class="ctrl-btn reset">Reset</button>
+          </div>
+          <div class="player-zone bottom">
+            <div class="zone-player-name">White</div>
+            <div class="zone-timer">04:18</div>
+            <div class="zone-moves">Moves: 8</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME — WARNING (< 10s) -->
+      <section data-screen="game-warning">
+        <div class="game-header">
+          <button class="back-btn">← Back</button>
+          <div class="game-title">Chess Clock</div>
+          <button class="icon-btn">🔊</button>
+        </div>
+        <div class="clock-zones">
+          <div class="player-zone top active warning">
+            <div class="active-dot"></div>
+            <div class="zone-player-name">Black</div>
+            <div class="zone-timer critical">00:08</div>
+            <div class="zone-moves">Moves: 24</div>
+          </div>
+          <div class="move-badge">Move 25</div>
+          <div class="clock-controls">
+            <button class="ctrl-btn pause">Pause</button>
+            <button class="ctrl-btn reset">Reset</button>
+          </div>
+          <div class="player-zone bottom">
+            <div class="zone-player-name">White</div>
+            <div class="zone-timer">02:15</div>
+            <div class="zone-moves">Moves: 24</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME — RESULT -->
+      <section data-screen="game-result">
+        <div class="game-header">
+          <button class="back-btn">← Back</button>
+          <div class="game-title">Chess Clock</div>
+          <button class="icon-btn">🔊</button>
+        </div>
+        <div class="clock-zones">
+          <div class="player-zone top" style="opacity: 0.5;">
+            <div class="zone-player-name">Black</div>
+            <div class="zone-timer">00:00</div>
+            <div class="zone-moves">Moves: 25</div>
+          </div>
+          <div class="move-badge">GAME OVER</div>
+          <div class="clock-controls">
+            <button class="ctrl-btn reset">Reset</button>
+          </div>
+          <div class="player-zone bottom" style="opacity: 0.5;">
+            <div class="zone-player-name">White</div>
+            <div class="zone-timer">02:15</div>
+            <div class="zone-moves">Moves: 24</div>
+          </div>
+        </div>
+        <div class="result-overlay">
+          <div class="result-card">
+            <div class="result-title">Game Over</div>
+            <div class="result-winner white">White wins</div>
+            <div class="result-reason">on time</div>
+            <div class="result-times">02:15 vs 00:00</div>
+            <button class="result-btn primary">Rematch</button>
+            <button class="result-btn ghost">Exit to Lobby</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOURNAMENT SCREEN -->
+      <section data-screen="tournament">
+        <div class="tournament-header">
+          <div class="tournament-name">Friday Blitz Cup</div>
+          <div class="tournament-meta">
+            <span class="meta-badge">Swiss</span>
+            <span class="meta-item">🎯 5+3</span>
+            <span class="meta-item">👥 8/20</span>
+            <span class="meta-item">📍 Round 2</span>
+          </div>
+        </div>
+        <div class="tournament-content">
+          <div class="info-card">
+            <div class="info-title">Tournament Info</div>
+            <div class="info-row">
+              <span class="label">Format</span>
+              <span class="value">Swiss</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Time Control</span>
+              <span class="value">5+3</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Players</span>
+              <span class="value">8 / 20</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Current Round</span>
+              <span class="value">2</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Status</span>
+              <span class="value">In Progress</span>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-title">Standings</div>
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Score</th>
+                  <th>Form</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="rank">1</td>
+                  <td class="player-name">Huy</td>
+                  <td class="player-score">3.0</td>
+                  <td class="player-form">+2</td>
+                </tr>
+                <tr>
+                  <td class="rank">2</td>
+                  <td class="player-name">Minh</td>
+                  <td class="player-score">2.5</td>
+                  <td class="player-form">+1</td>
+                </tr>
+                <tr>
+                  <td class="rank">3</td>
+                  <td class="player-name">Lan</td>
+                  <td class="player-score">2.0</td>
+                  <td class="player-form">+1</td>
+                </tr>
+                <tr>
+                  <td class="rank">4</td>
+                  <td class="player-name">Dat</td>
+                  <td class="player-score">1.5</td>
+                  <td class="player-form">-1</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="round-section">
+            <div class="round-header">Current Round — Round 2</div>
+            <div class="pairing-row">
+              <div class="pairing-players">
+                <div class="pairing-player">
+                  <span class="pairing-piece">♔</span>
+                  <span>Huy</span>
+                </div>
+                <span class="pairing-vs">vs</span>
+                <div class="pairing-player">
+                  <span class="pairing-piece">♚</span>
+                  <span>Minh</span>
+                </div>
+              </div>
+              <div class="pairing-result">—</div>
+              <div class="pairing-action">
+                <button class="play-btn">Play</button>
+              </div>
+            </div>
+            <div class="pairing-row">
+              <div class="pairing-players">
+                <div class="pairing-player">
+                  <span class="pairing-piece">♔</span>
+                  <span>Lan</span>
+                </div>
+                <span class="pairing-vs">vs</span>
+                <div class="pairing-player">
+                  <span class="pairing-piece">♚</span>
+                  <span>Dat</span>
+                </div>
+              </div>
+              <div class="pairing-result">—</div>
+              <div class="pairing-action">
+                <button class="play-btn">Play</button>
+              </div>
+            </div>
+            <div class="pairing-row">
+              <div class="pairing-players">
+                <div class="pairing-player">
+                  <span class="pairing-piece">♔</span>
+                  <span>Tuan</span>
+                </div>
+                <span class="pairing-vs">vs</span>
+                <div class="pairing-player">
+                  <span class="pairing-piece">♚</span>
+                  <span>Quang</span>
+                </div>
+              </div>
+              <div class="pairing-result">1-0</div>
+              <div class="pairing-action">
+                <button class="play-btn">View</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // Screen navigation
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const screen = item.dataset.screen;
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      document.querySelectorAll('[data-screen]').forEach(s => s.classList.remove('active'));
+      document.querySelector(`[data-screen="${screen}"]`).classList.add('active');
+    });
+  });
+
+  // Viewport toggle
+  document.querySelectorAll('.vp-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const wrapper = document.getElementById('screen-wrapper');
+      if (btn.dataset.vp === 'mobile') {
+        wrapper.classList.add('mobile');
+      } else {
+        wrapper.classList.remove('mobile');
+      }
+    });
+  });
+
+  // TC picker
+  function selectTC(el, tc) {
+    document.querySelectorAll('.tc-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    const btn = document.querySelector('.btn-primary');
+    btn.textContent = `Start Local Game — ${tc}`;
+  }
+
+  // Zone tap (for demo interactivity)
+  document.querySelectorAll('.player-zone').forEach(zone => {
+    zone.addEventListener('click', () => {
+      if (zone.classList.contains('active')) return;
+      document.querySelectorAll('.player-zone').forEach(z => z.classList.remove('active'));
+      zone.classList.add('active');
+      document.querySelector('.move-badge').textContent = 'Move 9';
+    });
+  });
+</script>
+
+</body>
+</html>
